@@ -14,11 +14,11 @@
 #include <arch_helpers.h>
 #include <common/debug.h>
 #include <common/fdt_fixup.h>
-#include <drivers/arm/gicv2.h>
 #include <drivers/console.h>
 #include <drivers/generic_delay_timer.h>
 #include <drivers/ti/uart/uart_16550.h>
 #include <lib/mmio.h>
+#include <plat/arm/common/plat_arm.h>
 #include <plat/common/platform.h>
 
 #include <sunxi_def.h>
@@ -33,10 +33,17 @@ static console_t console;
 
 static void *fdt;
 
-static const gicv2_driver_data_t sunxi_gic_data = {
-	.gicd_base = SUNXI_GICD_BASE,
-	.gicc_base = SUNXI_GICC_BASE,
+#if USE_GIC_DRIVER == 3
+/* The GIC-600 needs no platform setup before redistributor discovery. */
+void plat_gic_pre_pcpu_init(unsigned int cpu_idx)
+{
+}
+
+static const uintptr_t sunxi_gicr_base_addrs[2] = {
+	SUNXI_GICR_BASE,
+	0U
 };
+#endif
 
 /*
  * Try to find a DTB loaded in memory by previous stages.
@@ -52,6 +59,20 @@ static const gicv2_driver_data_t sunxi_gic_data = {
  */
 static void sunxi_find_dtb(void)
 {
+#if defined(SUNXI_BOOT0_HEADER) && SUNXI_BOOT0_HEADER
+	/* A733 boot0 passes the FDT offset in the BL33 spare header. */
+	uint32_t offset = mmio_read_32(SUNXI_BL33_VIRT_BASE + 0x4f0U);
+	void *dtb_base;
+
+	if ((offset < 0x800U) || ((offset & 7U) != 0U) ||
+	    (offset > SUNXI_DRAM_MAP_SIZE - sizeof(struct fdt_header)))
+		return;
+
+	dtb_base = (void *)(SUNXI_BL33_VIRT_BASE + (uintptr_t)offset);
+	if ((fdt_check_header(dtb_base) == 0) &&
+	    (fdt_totalsize(dtb_base) <= SUNXI_DRAM_MAP_SIZE - offset))
+		fdt = dtb_base;
+#else
 	uint64_t *u_boot_base;
 	int i;
 
@@ -75,6 +96,7 @@ static void sunxi_find_dtb(void)
 			return;
 		}
 	}
+#endif
 }
 
 void bl31_early_platform_setup2(u_register_t arg0, u_register_t arg1,
@@ -83,6 +105,11 @@ void bl31_early_platform_setup2(u_register_t arg0, u_register_t arg1,
 	/* Initialize the debug console as soon as possible */
 	console_16550_register(SUNXI_UART0_BASE, SUNXI_UART0_CLK_IN_HZ,
 			       SUNXI_UART0_BAUDRATE, &console);
+
+#if USE_GIC_DRIVER == 3
+	/* BL31 probes the boot CPU before bl31_platform_setup(). */
+	gic_set_gicr_frames(sunxi_gicr_base_addrs);
+#endif
 
 #ifdef BL32_BASE
 	/* Populate entry point information for BL32 */
@@ -132,6 +159,12 @@ void bl31_platform_setup(void)
 	case SUNXI_SOC_R329:
 		soc_name = "R329";
 		break;
+	case SUNXI_SOC_A733:
+		soc_name = "A733";
+		break;
+	case SUNXI_SOC_A523:
+		soc_name = "A523";
+		break;
 	default:
 		soc_name = "unknown";
 		break;
@@ -151,12 +184,6 @@ void bl31_platform_setup(void)
 	} else {
 		NOTICE("BL31: No DTB found.\n");
 	}
-
-	/* Configure the interrupt controller */
-	gicv2_driver_init(&sunxi_gic_data);
-	gicv2_distif_init();
-	gicv2_pcpu_distif_init();
-	gicv2_cpuif_enable();
 
 	sunxi_security_setup();
 

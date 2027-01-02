@@ -29,12 +29,54 @@ void sunxi_security_setup(void)
 	for (i = 0; i < SUNXI_SPC_NUM_PORTS; i++)
 		mmio_write_32(SUNXI_SPC_DECPORT_SET_REG(i), 0xffffffff);
 
+#ifdef SUNXI_SPC_CPU_DECPORT_SET_REG
+	for (i = 0; i < PLATFORM_CORE_COUNT; i++)
+		mmio_write_32(SUNXI_SPC_CPU_DECPORT_SET_REG(i), 0xffffffff);
+#endif
+
+#ifdef SUNXI_SPC_BYPASS_REG
+	mmio_write_32(SUNXI_SPC_BYPASS_REG, 0xfffffbff);
+#endif
+
 	/* set MBUS clocks, bus clocks (AXI/AHB/APB) and PLLs to non-secure */
 	mmio_write_32(SUNXI_CCU_SEC_SWITCH_REG, 0x7);
 
 	/* Set R_PRCM bus clocks to non-secure */
+#ifdef PLAT_sun60i_a733
+	mmio_setbits_32(SUNXI_R_PRCM_SEC_SWITCH_REG, 0x7);
+#else
 	mmio_write_32(SUNXI_R_PRCM_SEC_SWITCH_REG, 0x1);
+#endif
 
 	/* Set all DMA channels (16 max.) to non-secure */
 	mmio_write_32(SUNXI_DMA_BASE + DMA_SEC_REG, 0xffff);
+#ifdef SUNXI_DMA0_BASE
+	mmio_write_32(SUNXI_DMA0_BASE + DMA_SEC_REG, 0xffff);
+#endif
+
+#ifdef SUNXI_IOMMU0_BASE
+	mmio_write_32(SUNXI_IOMMU0_BASE + SUNXI_IOMMU_AUTO_BYPASS_REG, 0xffffffff);
+	mmio_write_32(SUNXI_IOMMU1_BASE + SUNXI_IOMMU_AUTO_BYPASS_REG, 0xffffffff);
+#endif
+
+	/* Some SoCs feature more protection bits in the PRCM block */
+#ifdef SUNXI_R_TZMA_BASE
+	mmio_write_32(SUNXI_R_TZMA_BASE + 0, 0);
+	mmio_write_32(SUNXI_R_TZMA_BASE + 4, 0);
+	mmio_write_32(SUNXI_R_TZMA_BASE + 8, 0);
+#endif
+
+#ifdef SUNXI_R_SPC_BASE
+	mmio_write_32(SUNXI_R_SPC_BASE + 0x04, 0xffffffff);
+	mmio_write_32(SUNXI_R_SPC_BASE + 0x14, 0xffffffff);
+	mmio_write_32(SUNXI_R_SPC_BASE + 0x24, 0xffffffff);
+#endif
+
+#ifdef SUNXI_SYSCON_REMAP_REG
+	mmio_write_32(SUNXI_SYSCON_REMAP_REG, 0);
+#endif
+
+#ifdef SUNXI_DSP_PRCM_BASE
+	mmio_write_32(SUNXI_DSP_PRCM_BASE + 8, 7);
+#endif
 }

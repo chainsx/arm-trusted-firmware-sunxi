@@ -47,11 +47,6 @@ ifeq (${SUNXI_PSCI_USE_NATIVE}${SUNXI_PSCI_USE_SCPI},00)
 $(error "At least one of SCPI or native PSCI ops must be enabled")
 endif
 
-ifeq (${SUNXI_PSCI_USE_NATIVE},1)
-BL31_SOURCES		+=	${AW_PLAT}/common/sunxi_cpu_ops.c	\
-				${AW_PLAT}/common/sunxi_native_pm.c
-endif
-
 ifeq (${SUNXI_PSCI_USE_SCPI},1)
 BL31_SOURCES		+=	drivers/allwinner/sunxi_msgbox.c	\
 				drivers/arm/css/scpi/css_scpi.c		\
@@ -104,3 +99,9 @@ SEPARATE_CODE_AND_RODATA	:=	1
 
 # BL31 gets loaded alongside BL33 (U-Boot) by U-Boot's SPL
 RESET_TO_BL31			:=	1
+
+# Most Allwinner SoCs have four cores, but not all. A platform that differs
+# says so before including this file: the value is baked into a define right
+# here, so a later assignment would never reach the code.
+SUNXI_CPU_COUNT			?=	4
+$(eval $(call add_define,SUNXI_CPU_COUNT))

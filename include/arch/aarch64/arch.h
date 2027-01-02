@@ -493,6 +493,9 @@
 #define ID_AA64MMFR4_EL1_SRMASK_SHIFT		U(44)
 #define ID_AA64MMFR4_EL1_SRMASK_WIDTH		U(4)
 
+#define ID_AA64MMFR4_EL1_SCRX_SHIFT		U(56)
+#define ID_AA64MMFR4_EL1_SCRX_WIDTH		U(4)
+
 /* ID_AA64PFR1_EL1 definitions */
 
 #define ID_AA64PFR1_EL1_BT_SHIFT	U(0)
@@ -747,6 +750,11 @@
 #define SCR_NS_BIT		(UL(1) << 0)
 #define SCR_VALID_BIT_MASK	U(0x24000002F8F)
 #define SCR_RESET_VAL		SCR_RES1_BITS
+
+/* SCR2_EL3 definitions */
+#define SCR2_EL3			S3_6_C1_C2_2
+/* Initialise SCR2_EL3 with all feature controls disabled. */
+#define SCR2_RESET_VAL		ULL(0)
 
 /* MDCR_EL3 definitions */
 #define MDCR_EnPMS4_BIT		(ULL(1) << 55)
@@ -1348,6 +1356,13 @@
  * syndromes.
  */
 #define ESR_ISS_EABORT_EA_BIT		U(9)
+
+/*
+ * FAR not Valid and PFAR Valid (FEAT_PFAR) bits in Instruction and Data Abort
+ * synchronous exception syndromes.
+ */
+#define ESR_FnV_BIT			BIT(10)
+#define ESR_PFV_BIT			BIT(14)
 
 #define EC_BITS(x)			(((x) >> ESR_EC_SHIFT) & ESR_EC_MASK)
 
@@ -2010,16 +2025,6 @@
 
 /* CLUSTERPMMDCR register definitions */
 #define CLUSTERPMMDCR_SPME	U(1)
-
-/*******************************************************************************
- * Definitions for CPU Power/Performance Management registers
- ******************************************************************************/
-
-#define CPUPPMCR_EL3			S3_6_C15_C2_0
-#define CPUPPMCR_EL3_MPMMPINCTL_BIT	BIT(0)
-
-#define CPUMPMMCR_EL3			S3_6_C15_C2_1
-#define CPUMPMMCR_EL3_MPMM_EN_BIT	BIT(0)
 
 /* alternative system register encoding for the "sb" speculation barrier */
 #define SYSREG_SB			S0_3_C3_C0_7

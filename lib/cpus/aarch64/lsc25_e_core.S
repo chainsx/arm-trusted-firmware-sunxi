@@ -9,6 +9,7 @@
  */
 
 #include <arch.h>
+#include <arm_impdef_regs.h>
 #include <asm_macros.S>
 #include <common/bl_common.h>
 #include <lsc25_e_core.h>
@@ -57,8 +58,8 @@ func lsc25_e_core_core_pwr_dwn
 	 * It will be set on powerdown and cleared on wakeup
 	 * ---------------------------------------------------
 	 */
-	sysreg_bit_toggle LSC25_E_CORE_IMP_CPUPWRCTLR_EL1, \
-		LSC25_E_CORE_IMP_CPUPWRCTLR_EL1_CORE_PWRDN_EN_BIT
+	sysreg_bit_toggle LSC25_E_CORE_CPUPWRCTLR_EL1, \
+		LSC25_E_CORE_CPUPWRCTLR_EL1_CORE_PWRDN_EN_BIT
 	isb
 lsc25_e_core_skip_pwr_dwn:
 	signal_pabandon_handled
